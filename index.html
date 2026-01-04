@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dialogue Builder — Sharing Household Chores (B1)</title>
+  <style>
+    :root{
+      --bg:#0b1020; --panel:#101a33; --card:#111b2f; --border:rgba(255,255,255,.12);
+      --text:rgba(255,255,255,.92); --muted:rgba(255,255,255,.70); --accent:#7aa7ff;
+      --ok:#62d19b; --bad:#ff7a7a; --warn:#ffd37a;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--text);
+      background: radial-gradient(1000px 700px at 15% 0%, #121b35, var(--bg));
+    }
+    header{
+      position:sticky; top:0; z-index:10;
+      background:rgba(10,16,34,.8); backdrop-filter: blur(6px);
+      border-bottom:1px solid var(--border);
+      padding:14px 16px;
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+    }
+    .title{ font-weight:800; letter-spacing:.2px; }
+    .subtitle{ color:var(--muted); font-size:13px; margin-top:2px; }
+    main{ max-width:1000px; margin:0 auto; padding:16px; }
+
+    .row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .tabs{ display:flex; flex-wrap:wrap; gap:8px; margin: 10px 0 14px; }
+    .btn{
+      border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.06);
+      color:var(--text);
+      padding:10px 12px; border-radius:10px; cursor:pointer;
+    }
+    .btn:hover{ border-color: rgba(122,167,255,.65); }
+    .btn.primary{ background:rgba(122,167,255,.18); border-color:rgba(122,167,255,.55); }
+    .btn.ghost{ background:transparent; }
+    .pill{
+      font-size:12px; color:var(--muted);
+      border:1px solid var(--border); padding:6px 10px; border-radius:999px;
+    }
+    .card{
+      border:1px solid var(--border);
+      background:rgba(17,27,47,.52);
+      border-radius:14px; padding:14px; margin:12px 0;
+    }
+    h2{ margin:0 0 8px; font-size:18px; }
+    h3{ margin:0 0 8px; font-size:14px; color:var(--muted); font-weight:700; }
+    p{ margin:8px 0; color:var(--muted); line-height:1.5; }
+    .small{ font-size:12px; color:var(--muted); }
+
+    .result{
+      border-radius:12px; padding:12px; margin-top:10px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(10,16,34,.55);
+    }
+    .ok{ border-color: rgba(98,209,155,.55); }
+    .bad{ border-color: rgba(255,122,122,.55); }
+    .warn{ border-color: rgba(255,211,122,.55); }
+
+    /* Choose reply */
+    .dialogue{
+      display:grid; gap:10px;
+    }
+    .line{
+      padding:10px 12px; border:1px solid var(--border);
+      border-radius:12px; background: rgba(10,16,34,.35);
+    }
+    .speaker{ font-weight:800; margin-right:6px; }
+    .options{ margin-top:8px; display:grid; gap:8px; }
+    label.opt{
+      display:flex; gap:10px; align-items:flex-start;
+      padding:10px 12px; border-radius:12px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      cursor:pointer;
+    }
+    label.opt:hover{ border-color: rgba(122,167,255,.45); }
+    input[type="radio"]{ margin-top:3px; }
+
+    /* Ordering */
+    .list{
+      list-style:none; padding:0; margin:0;
+      display:grid; gap:10px;
+    }
+    .item{
+      display:grid; gap:8px;
+      padding:12px; border-radius:14px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(10,16,34,.35);
+    }
+    .item[draggable="true"]{ cursor:grab; }
+    .item.dragging{ opacity:.55; border-color: rgba(122,167,255,.65); }
+    .item .meta{ display:flex; gap:10px; align-items:center; justify-content:space-between; }
+    .item .tag{
+      font-size:12px; color:var(--muted);
+      border:1px solid rgba(255,255,255,.14);
+      padding:4px 8px; border-radius:999px;
+    }
+    .item.correct{ border-color: rgba(98,209,155,.55); }
+    .item.wrong{ border-color: rgba(255,122,122,.55); }
+    .controls{ display:flex; gap:8px; flex-wrap:wrap; }
+    .kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      border:1px solid rgba(255,255,255,.18);
+      background: rgba(0,0,0,.25);
+      padding: 2px 6px; border-radius:8px;
+    }
+    textarea{
+      width:100%; padding:10px 12px; border-radius:10px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(10,16,34,.6);
+      color: var(--text);
+      min-height: 90px;
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="title">Dialogue Builder — Sharing Household Chores (B1)</div>
+      <div class="subtitle">Functional language: negotiating, agreeing, suggesting, polite requests</div>
+    </div>
+    <div class="row">
+      <div id="scorePill" class="pill">Score: —</div>
+      <button id="resetBtn" class="btn ghost" type="button">Reset</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>How to use</h2>
+      <p>
+        Practise the same situation in two ways:
+        <strong>choose natural replies</strong> and <strong>put the dialogue in order</strong>.
+      </p>
+      <p class="small">
+        Tip: On phones, you can use <span class="kbd">Move Up</span>/<span class="kbd">Move Down</span> instead of dragging.
+      </p>
+    </div>
+
+    <div class="tabs">
+      <button id="tabChoose" class="btn primary" type="button">Mode 1: Choose the reply</button>
+      <button id="tabOrder" class="btn" type="button">Mode 2: Put in order</button>
+    </div>
+
+    <section id="view"></section>
+  </main>
+
+  <script>
+    // ---------- Content ----------
+    const DIALOGUE = [
+      { id:"L1", speaker:"Mum",  text:"Could we talk about chores for a minute?" },
+      { id:"L2", speaker:"Child",text:"Sure. What’s the problem?" },
+      { id:"L3", speaker:"Mum",  text:"I feel like I’m doing most of the housework, and it’s too much for one person." },
+      { id:"L4", speaker:"Child",text:"I get it. What do you want me to do?" },
+      { id:"L5", speaker:"Mum",  text:"How about you take out the rubbish and do the washing-up on weekdays?" },
+      { id:"L6", speaker:"Child",text:"That sounds fair, but I’ve got training on Tuesdays. Could we swap that day?" },
+      { id:"L7", speaker:"Mum",  text:"Of course. If you vacuum on Tuesday, I’ll do the washing-up that day." },
+      { id:"L8", speaker:"Child",text:"Deal. And at the weekend I can tidy up my room and help with the laundry." },
+      { id:"L9", speaker:"Mum",  text:"Thanks. If we share the chores, the house will stay nice and we’ll have more time together." },
+      { id:"L10",speaker:"Child",text:"Agreed. I should have helped more. Let’s make a simple plan and stick to it." }
+    ];
+
+    const CHOOSE_TASK = [
+      {
+        mum: "Could we talk about chores for a minute?",
+        options: [
+          { text:"What? I’m busy. Leave me alone.", correct:false, tip:"This sounds rude and closes the conversation." },
+          { text:"Sure. What’s the problem?", correct:true,  tip:"Polite and cooperative: good for negotiation." },
+          { text:"No, because chores are your job.", correct:false, tip:"This sounds unfair and unhelpful." }
+        ],
+        naturalness: "Useful phrases: “Sure.” / “What’s the problem?” / “Okay, go on.”"
+      },
+      {
+        mum: "How about you take out the rubbish and do the washing-up on weekdays?",
+        options: [
+          { text:"Fine. I’ll do everything. You do nothing.", correct:false, tip:"Unrealistic and sarcastic." },
+          { text:"That sounds fair, but I’ve got training on Tuesdays. Could we swap that day?", correct:true, tip:"This negotiates politely and gives a reason." },
+          { text:"No. I will never do the washing-up.", correct:false, tip:"Too strong; try negotiating instead." }
+        ],
+        naturalness: "Natural negotiation: “That sounds fair, but…” + reason + “Could we…?”"
+      },
+      {
+        mum: "Of course. If you vacuum on Tuesday, I’ll do the washing-up that day.",
+        options: [
+          { text:"Deal. And at the weekend I can tidy up my room and help with the laundry.", correct:true, tip:"Great: you accept + offer extra help." },
+          { text:"I don’t have to vacuum because I don’t like it.", correct:false, tip:"Try agreeing first; then negotiate politely." },
+          { text:"Maybe. I will think about it next year.", correct:false, tip:"Avoids agreement; not practical." }
+        ],
+        naturalness: "Agreeing: “Deal.” / “Sounds good.” / “Okay, let’s do that.”"
+      },
+      {
+        mum: "Thanks. If we share the chores, the house will stay nice and we’ll have more time together.",
+        options: [
+          { text:"Agreed. I should have helped more. Let’s make a simple plan and stick to it.", correct:true, tip:"Strong B1 response: agreement + reflection + plan." },
+          { text:"Whatever.", correct:false, tip:"Too vague and unfriendly." },
+          { text:"If you do the chores, I will play games.", correct:false, tip:"Meaning is not cooperative; also sounds childish." }
+        ],
+        naturalness: "End positively: “Agreed.” / “Let’s make a plan.” / “We’ll stick to it.”"
+      }
+    ];
+
+    const NATURALNESS_TIPS = [
+      { when:"Polite request", tip:"Use: “Could we…?” / “Could you…?” / “How about…?”" },
+      { when:"Negotiating", tip:"Use: “That sounds fair, but…” + reason + “Could we…?”" },
+      { when:"Making a deal", tip:"Use: “Deal.” / “Sounds good.” / “Okay, let’s do that.”" },
+      { when:"Ending positively", tip:"Use: “Agreed.” / “Let’s make a plan.” / “We’ll stick to it.”" }
+    ];
+
+    // ---------- State ----------
+    let mode = "choose"; // "choose" | "order"
+    let orderLines = []; // shuffled copy for ordering mode
+
+    // ---------- Helpers ----------
+    const $ = (sel) => document.querySelector(sel);
+
+    function shuffle(arr){
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function render(){
+      $("#tabChoose").classList.toggle("primary", mode === "choose");
+      $("#tabOrder").classList.toggle("primary", mode === "order");
+      const view = $("#view");
+      view.innerHTML = "";
+      if (mode === "choose") view.appendChild(renderChoose());
+      if (mode === "order") view.appendChild(renderOrder());
+      updateScorePill();
+    }
+
+    function updateScorePill(text = "Score: —"){
+      $("#scorePill").textContent = text;
+    }
+
+    function resultBox(kind, title, lines){
+      const div = document.createElement("div");
+      div.className = `result ${kind}`;
+      div.innerHTML = `<div style="font-weight:800;margin-bottom:6px;">${escapeHtml(title)}</div>`;
+      if (lines && lines.length){
+        const ul = document.createElement("ul");
+        for (const l of lines){
+          const li = document.createElement("li");
+          li.textContent = l;
+          ul.appendChild(li);
+        }
+        div.appendChild(ul);
+      }
+      return div;
+    }
+
+    function escapeHtml(s){
+      return String(s).replace(/[&<>"']/g, m => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      }[m]));
+    }
+
+    // ---------- Mode 1: Choose reply ----------
+    function renderChoose(){
+      const wrap = document.createElement("div");
+
+      wrap.appendChild(cardHtml(
+        "Mode 1: Choose the best reply",
+        "Select the most <strong>natural</strong> reply from the child. Naturalness tips will appear <strong>after</strong> you click <strong>Check</strong>."
+      ));
+
+      const form = document.createElement("div");
+      form.className = "card";
+
+      const dlg = document.createElement("div");
+      dlg.className = "dialogue";
+
+      CHOOSE_TASK.forEach((turn, idx) => {
+        const block = document.createElement("div");
+        block.className = "line";
+        block.innerHTML = `<span class="speaker">Mum:</span> ${escapeHtml(turn.mum)}`;
+
+        const opts = document.createElement("div");
+        opts.className = "options";
+        turn.options.forEach((op, j) => {
+          const id = `choose_${idx}_${j}`;
+          const label = document.createElement("label");
+          label.className = "opt";
+          label.htmlFor = id;
+          label.innerHTML = `
+            <input type="radio" name="choose_${idx}" id="${id}" value="${j}">
+            <div>${escapeHtml(op.text)}</div>
+          `;
+          opts.appendChild(label);
+        });
+
+        block.appendChild(opts);
+        dlg.appendChild(block);
+      });
+
+      form.appendChild(dlg);
+
+      const out = document.createElement("div");
+      const btnRow = document.createElement("div");
+      btnRow.className = "row";
+
+      const checkBtn = document.createElement("button");
+      checkBtn.className = "btn primary";
+      checkBtn.type = "button";
+      checkBtn.textContent = "Check";
+      checkBtn.onclick = () => {
+        out.innerHTML = "";
+        const {score, total, feedbackLines, postCheckTips} = gradeChoose();
+        updateScorePill(`Score: ${score}/${total}`);
+
+        out.appendChild(resultBox(score === total ? "ok" : "bad", `Choose-the-reply: ${score}/${total}`, feedbackLines));
+        out.appendChild(renderNaturalnessAfterCheck(postCheckTips));
+        out.appendChild(renderModelDialogue());
+        out.appendChild(renderYourTurnMiniWriting()); // now: grammar/usage check only
+      };
+
+      const showModelBtn = document.createElement("button");
+      showModelBtn.className = "btn";
+      showModelBtn.type = "button";
+      showModelBtn.textContent = "Show model dialogue";
+      showModelBtn.onclick = () => {
+        out.innerHTML = "";
+        out.appendChild(renderModelDialogue());
+      };
+
+      btnRow.appendChild(checkBtn);
+      btnRow.appendChild(showModelBtn);
+
+      form.appendChild(btnRow);
+      form.appendChild(out);
+
+      wrap.appendChild(form);
+      return wrap;
+    }
+
+    function gradeChoose(){
+      let score = 0;
+      const total = CHOOSE_TASK.length;
+      const feedbackLines = [];
+      const postCheckTips = [];
+
+      CHOOSE_TASK.forEach((turn, idx) => {
+        const chosen = document.querySelector(`input[name="choose_${idx}"]:checked`)?.value;
+        if (chosen == null){
+          feedbackLines.push(`Turn ${idx+1}: no answer selected.`);
+          postCheckTips.push(`Turn ${idx+1} naturalness: ${turn.naturalness}`);
+          return;
+        }
+        const op = turn.options[Number(chosen)];
+        if (op.correct){
+          score++;
+          // still add the general tip so they learn even when correct
+          postCheckTips.push(`Turn ${idx+1} naturalness: ${turn.naturalness}`);
+        } else {
+          feedbackLines.push(`Turn ${idx+1}: Not the best reply. ${op.tip}`);
+          const correctOp = turn.options.find(x => x.correct);
+          if (correctOp) postCheckTips.push(`Better reply for Turn ${idx+1}: “${correctOp.text}”`);
+          postCheckTips.push(`Turn ${idx+1} naturalness: ${turn.naturalness}`);
+        }
+      });
+
+      if (!feedbackLines.length) feedbackLines.push("Excellent—your replies sound polite, fair, and cooperative.");
+      return { score, total, feedbackLines, postCheckTips };
+    }
+
+    function renderNaturalnessAfterCheck(turnTips){
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `<h2>Naturalness tips (shown after checking)</h2>`;
+
+      const ul1 = document.createElement("ul");
+      NATURALNESS_TIPS.forEach(t => {
+        const li = document.createElement("li");
+        li.textContent = `${t.when}: ${t.tip}`;
+        ul1.appendChild(li);
+      });
+
+      card.appendChild(ul1);
+
+      if (turnTips && turnTips.length){
+        const hr = document.createElement("hr");
+        hr.style.border = "none";
+        hr.style.borderTop = "1px solid rgba(255,255,255,.12)";
+        hr.style.margin = "12px 0";
+        card.appendChild(hr);
+
+        card.appendChild(elP("Turn-by-turn notes:"));
+        const ul2 = document.createElement("ul");
+        [...new Set(turnTips)].forEach(t => {
+          const li = document.createElement("li");
+          li.textContent = t;
+          ul2.appendChild(li);
+        });
+        card.appendChild(ul2);
+      }
+      return card;
+    }
+
+    function renderModelDialogue(){
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `<h2>Model dialogue (correct)</h2>`;
+      const box = document.createElement("div");
+      box.className = "dialogue";
+      DIALOGUE.forEach(line => {
+        const div = document.createElement("div");
+        div.className = "line";
+        div.innerHTML = `<span class="speaker">${escapeHtml(line.speaker)}:</span> ${escapeHtml(line.text)}`;
+        box.appendChild(div);
+      });
+      card.appendChild(box);
+      return card;
+    }
+
+    // ---------- Writing check (grammar/usage only; no conditional requirement) ----------
+    function renderYourTurnMiniWriting(){
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <h2>Your turn (writing)</h2>
+        <p>Write <strong>2 complete sentences</strong> about your own chores agreement at home.</p>
+        <p class="small">This check focuses on <strong>grammar and English usage</strong> (sentences, punctuation, capital letters, basic verb use). It does <strong>not</strong> require conditionals.</p>
+      `;
+
+      const ta = document.createElement("textarea");
+      ta.placeholder = "Example: I share chores with my mum. We agreed on a simple plan for weekdays.";
+
+      const btn = document.createElement("button");
+      btn.className = "btn primary";
+      btn.type = "button";
+      btn.textContent = "Check writing (grammar/usage)";
+
+      const out = document.createElement("div");
+
+      btn.onclick = () => {
+        out.innerHTML = "";
+        const res = checkWritingGrammarUsage(ta.value);
+        out.appendChild(resultBox(res.ok ? "ok" : "bad", res.ok ? "Writing check: OK" : "Writing check: needs improvement", res.lines));
+      };
+
+      card.appendChild(ta);
+      card.appendChild(document.createElement("br"));
+      card.appendChild(btn);
+      card.appendChild(out);
+      return card;
+    }
+
+    function checkWritingGrammarUsage(text){
+      const lines = [];
+      const raw = (text || "").trim();
+
+      if (!raw){
+        return { ok:false, lines:["Write your sentences first."] };
+      }
+
+      // Basic “usage” checks
+      if (/\s{2,}/.test(raw)) lines.push("Avoid double spaces (use single spaces).");
+      if (/[!?]{3,}/.test(raw)) lines.push("Too many exclamation/question marks. Use just one (! or ?).");
+      if (/\b(u|ur|pls|thx|lol)\b/i.test(raw)) lines.push("Avoid text-message abbreviations (u/ur/pls/thx/lol).");
+
+      // Contractions: common missing apostrophes (light suggestions)
+      const missingApos = [
+        { re:/\bdont\b/i, fix:"don't" },
+        { re:/\bcant\b/i, fix:"can't" },
+        { re:/\bwont\b/i, fix:"won't" },
+        { re:/\bim\b/i, fix:"I'm" },
+        { re:/\bive\b/i, fix:"I've" },
+        { re:/\bid\b/i, fix:"I'd" }
+      ];
+      missingApos.forEach(x => {
+        if (x.re.test(raw)) lines.push(`Spelling/usage: consider using an apostrophe: ${x.fix}.`);
+      });
+
+      // Sentence splitting
+      const sentences = raw.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+      if (sentences.length < 2) lines.push("Write at least 2 sentences. Use full stops (.) to separate them.");
+
+      // Per-sentence checks
+      const VERB_RE = /\b(am|is|are|was|were|be|been|being|have|has|had|do|does|did|will|would|can|could|should|must|might|may|agree|share|help|tidy|vacuum|wash|take|bring|make|organise|plan|finish|study|work|clean)\b/i;
+
+      sentences.forEach((s, idx) => {
+        const n = idx + 1;
+
+        if (s.split(/\s+/).filter(Boolean).length < 6)
+          lines.push(`Sentence ${n}: add more detail (aim for 6+ words).`);
+
+        if (!/[.!?]$/.test(s))
+          lines.push(`Sentence ${n}: end with punctuation (. ! or ?).`);
+
+        // Capital letter at start
+        if (!/^[A-Z]/.test(s))
+          lines.push(`Sentence ${n}: start with a capital letter.`);
+
+        // Lowercase "i" as pronoun
+        if (/(^|\s)i(\s|[.!?,'"])/.test(s))
+          lines.push(`Sentence ${n}: write "I" with a capital letter.`);
+
+        // Basic verb presence
+        if (!VERB_RE.test(s))
+          lines.push(`Sentence ${n}: include a verb (e.g., am/is/are/have/agree/share/help).`);
+      });
+
+      if (!lines.length) lines.push("Clear, complete sentences with good basic usage. Well done.");
+      return { ok: lines.length === 1 && lines[0].startsWith("Clear"), lines };
+    }
+
+    function cardHtml(title, htmlText){
+      const div = document.createElement("div");
+      div.className = "card";
+      div.innerHTML = `<h2>${escapeHtml(title)}</h2><p>${htmlText}</p>`;
+      return div;
+    }
+    function elP(text){
+      const p = document.createElement("p");
+      p.textContent = text;
+      return p;
+    }
+
+    // ---------- Mode 2: Put in order ----------
+    function renderOrder(){
+      const wrap = document.createElement("div");
+
+      const intro = document.createElement("div");
+      intro.className = "card";
+      intro.innerHTML = `
+        <h2>Mode 2: Put the dialogue in order</h2>
+        <p>Drag the lines to put them in the correct order. Then click <strong>Check order</strong>.</p>
+        <p class="small">Accessibility: use <span class="kbd">Move Up</span> / <span class="kbd">Move Down</span> buttons.</p>
+      `;
+      wrap.appendChild(intro);
+
+      if (!orderLines.length) orderLines = shuffle(DIALOGUE);
+
+      const listCard = document.createElement("div");
+      listCard.className = "card";
+
+      const ul = document.createElement("ul");
+      ul.className = "list";
+      ul.id = "orderList";
+
+      orderLines.forEach((line, index) => {
+        ul.appendChild(renderOrderItem(line, index));
+      });
+
+      ul.addEventListener("dragstart", (e) => {
+        const li = e.target.closest("li.item");
+        if (!li) return;
+        li.classList.add("dragging");
+        e.dataTransfer.setData("text/plain", li.dataset.id);
+        e.dataTransfer.effectAllowed = "move";
+      });
+
+      ul.addEventListener("dragend", (e) => {
+        const li = e.target.closest("li.item");
+        if (li) li.classList.remove("dragging");
+      });
+
+      ul.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        const dragging = ul.querySelector(".dragging");
+        const after = getDragAfterElement(ul, e.clientY);
+        if (!dragging) return;
+        if (after == null) ul.appendChild(dragging);
+        else ul.insertBefore(dragging, after);
+      });
+
+      listCard.appendChild(ul);
+
+      const out = document.createElement("div");
+
+      const btnRow = document.createElement("div");
+      btnRow.className = "row";
+
+      const checkBtn = document.createElement("button");
+      checkBtn.className = "btn primary";
+      checkBtn.type = "button";
+      checkBtn.textContent = "Check order";
+      checkBtn.onclick = () => {
+        out.innerHTML = "";
+        const res = gradeOrder();
+        updateScorePill(`Score: ${res.correct}/${res.total}`);
+        out.appendChild(resultBox(res.correct === res.total ? "ok" : "bad", `Ordering: ${res.correct}/${res.total}`, res.lines));
+      };
+
+      const shuffleBtn = document.createElement("button");
+      shuffleBtn.className = "btn";
+      shuffleBtn.type = "button";
+      shuffleBtn.textContent = "Shuffle lines";
+      shuffleBtn.onclick = () => {
+        orderLines = shuffle(DIALOGUE);
+        render();
+      };
+
+      const showAnswerBtn = document.createElement("button");
+      showAnswerBtn.className = "btn ghost";
+      showAnswerBtn.type = "button";
+      showAnswerBtn.textContent = "Show correct order";
+      showAnswerBtn.onclick = () => {
+        orderLines = [...DIALOGUE];
+        render();
+      };
+
+      btnRow.appendChild(checkBtn);
+      btnRow.appendChild(shuffleBtn);
+      btnRow.appendChild(showAnswerBtn);
+
+      listCard.appendChild(btnRow);
+      listCard.appendChild(out);
+
+      wrap.appendChild(listCard);
+      return wrap;
+    }
+
+    function renderOrderItem(line, index){
+      const li = document.createElement("li");
+      li.className = "item";
+      li.draggable = true;
+      li.dataset.id = line.id;
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.appendChild(tag(`${line.speaker}`));
+      meta.appendChild(tag(`Line ${index + 1}`));
+
+      const text = document.createElement("div");
+      text.innerHTML = `<span class="speaker">${escapeHtml(line.speaker)}:</span> ${escapeHtml(line.text)}`;
+
+      const controls = document.createElement("div");
+      controls.className = "controls";
+
+      const up = document.createElement("button");
+      up.className = "btn";
+      up.type = "button";
+      up.textContent = "Move Up";
+      up.onclick = () => moveItem(li, -1);
+
+      const down = document.createElement("button");
+      down.className = "btn";
+      down.type = "button";
+      down.textContent = "Move Down";
+      down.onclick = () => moveItem(li, +1);
+
+      controls.appendChild(up);
+      controls.appendChild(down);
+
+      li.appendChild(meta);
+      li.appendChild(text);
+      li.appendChild(controls);
+      return li;
+    }
+
+    function tag(t){
+      const s = document.createElement("span");
+      s.className = "tag";
+      s.textContent = t;
+      return s;
+    }
+
+    function moveItem(li, delta){
+      const ul = li.parentElement;
+      const items = [...ul.querySelectorAll("li.item")];
+      const idx = items.indexOf(li);
+      const newIdx = idx + delta;
+      if (newIdx < 0 || newIdx >= items.length) return;
+      if (delta < 0) ul.insertBefore(li, items[newIdx]);
+      else ul.insertBefore(items[newIdx], li);
+    }
+
+    function getDragAfterElement(container, y){
+      const els = [...container.querySelectorAll("li.item:not(.dragging)")];
+      return els.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        if (offset < 0 && offset > closest.offset) return { offset, element: child };
+        return closest;
+      }, { offset: Number.NEGATIVE_INFINITY, element: null }).element;
+    }
+
+    function gradeOrder(){
+      const ul = $("#orderList");
+      const currentIds = [...ul.querySelectorAll("li.item")].map(li => li.dataset.id);
+      const correctIds = DIALOGUE.map(l => l.id);
+
+      let correct = 0;
+      const lines = [];
+      [...ul.querySelectorAll("li.item")].forEach((li, i) => {
+        li.classList.remove("correct", "wrong");
+        if (currentIds[i] === correctIds[i]) {
+          correct++;
+          li.classList.add("correct");
+        } else {
+          li.classList.add("wrong");
+        }
+      });
+
+      if (correct === correctIds.length){
+        lines.push("Perfect order. Now read it aloud once to practise rhythm and intonation.");
+      } else {
+        lines.push("Not quite. Look for pairs: request → response, suggestion → negotiation, agreement → plan.");
+        lines.push("Hint: “How about…?” usually comes before “That sounds fair, but…”.");
+      }
+      return { correct, total: correctIds.length, lines };
+    }
+
+    // ---------- Events ----------
+    $("#tabChoose").addEventListener("click", () => { mode = "choose"; render(); });
+    $("#tabOrder").addEventListener("click", () => { mode = "order"; render(); });
+
+    $("#resetBtn").addEventListener("click", () => {
+      document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+      orderLines = shuffle(DIALOGUE);
+      updateScorePill("Score: —");
+      render();
+    });
+
+    // Boot
+    render();
+  </script>
+</body>
+</html>
